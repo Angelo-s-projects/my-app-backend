@@ -151,4 +151,48 @@ class LoginTest extends TestCase
 
         $this->assertDatabaseCount('personal_access_tokens', 1);
     }
+
+    public function test_it_logs_in_with_the_developer_bypass_code(): void
+    {
+        $this->app['env'] = 'local';
+
+        config([
+            'authorization.login_code.dev_bypass_enabled' => true,
+            'authorization.login_code.dev_bypass_code' => '00000',
+        ]);
+
+        $response = $this->postEndpoint(self::LOGIN_ENDPOINT, [
+            'email' => $this->user->email,
+            'code' => '00000',
+        ]);
+
+        $response->assertJsonStructure([
+            'code',
+            'data' => [
+                'token',
+            ],
+        ]);
+
+        $response->assertJsonPath('code', 'LOGIN_SUCCESSFUL');
+
+        $this->assertDatabaseCount('login_codes', 0);
+        $this->assertDatabaseCount('personal_access_tokens', 1);
+    }
+
+    public function test_it_rejects_the_developer_bypass_outside_local_environment(): void
+    {
+        $this->app->detectEnvironment(fn () => 'testing');
+
+        config([
+            'authorization.login_code.dev_bypass_enabled' => true,
+            'authorization.login_code.dev_bypass_code' => '00000',
+        ]);
+
+        $this->postEndpoint(self::LOGIN_ENDPOINT, [
+            'email' => $this->user->email,
+            'code' => '00000',
+        ], 422);
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+    }
 }

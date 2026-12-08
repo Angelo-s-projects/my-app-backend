@@ -72,21 +72,17 @@ class AuthenticationController extends Controller
     {
         $validated = $request->validated();
 
-        $loginCode = LoginCode::findValidCode(
+        $user = $this->authenticateUser(
             $validated['email'],
             $validated['code'],
         );
 
-        if (! $loginCode || ! $loginCode->user) {
+        if (! $user) {
             return ApiResponse::error(
                 code: 'INVALID_OR_EXPIRED_LOGIN_CODE',
                 status: 422,
             );
         }
-
-        $user = $loginCode->user;
-
-        $loginCode->delete();
 
         $token = $user->createToken('mobile-app')->plainTextToken;
 
@@ -96,6 +92,35 @@ class AuthenticationController extends Controller
                 'token' => $token,
             ]))->resolve(),
         );
+    }
+
+    private function authenticateUser(string $email, string $code): ?User
+    {
+        if ($this->isDeveloperBypass($code)) {
+            return User::where('email', $email)->first();
+        }
+
+        $loginCode = LoginCode::findValidCode($email, $code);
+
+        if (! $loginCode || ! $loginCode->user) {
+            return null;
+        }
+
+        $user = $loginCode->user;
+
+        $loginCode->delete();
+
+        return $user;
+    }
+
+    private function isDeveloperBypass(string $code): bool
+    {
+        return app()->environment('local')
+            && config('authorization.login_code.dev_bypass_enabled')
+            && hash_equals(
+                (string) config('authorization.login_code.dev_bypass_code'),
+                $code,
+            );
     }
 
     public function logout(Request $request): JsonResponse
