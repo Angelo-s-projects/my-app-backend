@@ -12,6 +12,7 @@ use App\Mail\LoginCodeMail;
 use App\Models\LoginCode;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
 class AuthenticationController extends Controller
@@ -94,6 +95,15 @@ class AuthenticationController extends Controller
             data: (new LoginResource([
                 'token' => $token,
             ]))->resolve(),
+        );
+    }
+
+    public function logout(Request $request): JsonResponse
+    {
+        $request->user()->currentAccessToken()->delete();
+
+        return ApiResponse::success(
+            code: 'LOGOUT_SUCCESSFUL',
         );
     }
 }

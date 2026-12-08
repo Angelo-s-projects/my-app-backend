@@ -202,6 +202,37 @@ paths:
         '500':
           $ref: '#/components/responses/InternalServerError'
 
+  /api/logout:
+    post:
+      tags:
+        - Authentication
+      summary: Log out
+      description: >
+        Logs out the currently authenticated user by revoking their
+        current Sanctum access token. Other active sessions remain valid.
+      operationId: logoutUser
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Logout successful.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiSuccess'
+              example:
+                code: LOGOUT_SUCCESSFUL
+        '401':
+          description: Authentication required or invalid token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiErrorResponse'
+              example:
+                code: UNAUTHENTICATED
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
 components:
   securitySchemes:
     BearerAuth:
