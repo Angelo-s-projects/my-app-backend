@@ -154,6 +154,8 @@ class LoginTest extends TestCase
 
     public function test_it_logs_in_with_the_developer_bypass_code(): void
     {
+        $this->app['env'] = 'local';
+
         config([
             'authorization.login_code.dev_bypass_enabled' => true,
             'authorization.login_code.dev_bypass_code' => '00000',
